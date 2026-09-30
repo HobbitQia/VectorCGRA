@@ -24,7 +24,7 @@ CtrlAddr = mk_bits(6)
 DataAddr = mk_bits(15)
 Payload = mk_cgra_payload(common.DataType, DataAddr, common.CtrlType, CtrlAddr)
 Packet = mk_intra_cgra_pkt(1, 1, 16, Payload)
-PHASES = (("max", 16, 0), ("exp", 24, 16), ("norm", 16, 40))
+PHASES = (("max", 12, 0), ("exp", 18, 16), ("norm", 13, 40))
 
 
 def reference(values, origin):

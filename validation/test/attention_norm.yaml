@@ -2,7 +2,7 @@
 array_config:
   columns: 4
   rows: 4
-  compiled_ii: 16
+  compiled_ii: 13
   cores:
   - column: 0
     row: 0

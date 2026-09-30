@@ -110,11 +110,11 @@ def schedules():
     ("ADD", ["$25", "#1"], ["$3"]),
   ]
   return {
-    "max": (16, [core(0, maximum), core(4, index_ops("arg2", "arg1", "arg3"))]),
-    "exp": (24, [core(0, exponential), core(1, summation),
+    "max": (12, [core(0, maximum), core(4, index_ops("arg2", "arg1", "arg3"))]),
+    "exp": (18, [core(0, exponential), core(1, summation),
                  core(4, index_ops("arg4", "arg1")),
                  core(5, index_ops("arg4", "arg3", "arg5"))]),
-    "norm": (16, [core(0, normalize), core(4, index_ops("arg3", "arg1"))]),
+    "norm": (13, [core(0, normalize), core(4, index_ops("arg3", "arg1"))]),
   }
 
 
