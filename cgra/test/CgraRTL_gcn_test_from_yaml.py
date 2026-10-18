@@ -40,18 +40,19 @@ def packets(bindings, elements):
 
 def test_gcn(cmdline_opts):
   dut = runner.make_dut(cmdline_opts["test_verilog"])
-  cases = [([3, 0, 2], [10923, 8192, 16384], 0, 128),
-           ([4], [32768], 7, 17),
-           ([2, 0, 4, 1, 3], [4096, 8192, 6144, 12288, 2048], 61, 32),
-           ([(index * 13) % 64 for index in range(64)], [512] * 64, 96, 32)]
-  for run, (neighbors, weights, first, channels) in enumerate(cases):
+  cases = [([3, 0, 2], [10923, 8192, 16384], 0, 128, 128, 0),
+           ([4], [32768], 7, 17, 128, 0),
+           ([2, 0, 4, 1, 3], [4096, 8192, 6144, 12288, 2048], 61, 32, 128, 0),
+           ([(index * 13) % 64 for index in range(64)], [512] * 64, 96, 32, 128, 0),
+           ([4, 0, 2], [8192, 16384, 10923], 0, 64, 64, 64)]
+  for run, (neighbors, weights, first, channels, stride, output_offset) in enumerate(cases):
     base = (run % 3) * 8192
     nodes = max(5, max(neighbors) + 1)
-    features, indices = base, base + max(1024, nodes * 128)
-    edge_weights, output = indices + 256, indices + 512
+    features, indices = base, base + max(1024, nodes * stride)
+    edge_weights, output = indices + 256, indices + 512 + output_offset
     values = [[((node * 197 + channel * 53 + run * 31) % 4097) - 2048
-               for channel in range(128)] for node in range(nodes)]
-    inputs = {features + node * 128 + channel: value
+               for channel in range(stride)] for node in range(nodes)]
+    inputs = {features + node * stride + channel: value
               for node, row in enumerate(values) for channel, value in enumerate(row)}
     inputs.update({indices + index: node for index, node in enumerate(neighbors)})
     inputs.update({edge_weights + index: weight for index, weight in enumerate(weights)})
@@ -63,12 +64,15 @@ def test_gcn(cmdline_opts):
       expected[output + channel] = max(0, total)
     count = channels * len(neighbors)
     args = [features, indices, edge_weights, output, len(neighbors), first]
+    bindings = dict(zip((f"arg{i}" for i in range(6)), args))
+    bindings["arg7"] = stride
     commands = [runner.Packet(dst=tile, payload=runner.Payload(CMD_REARM))
                 for tile in range(16)]
     commands += [runner.memory_packet(CMD_STORE_REQUEST, address, value)
                  for address, value in inputs.items()]
-    commands += [packet for packet in packets(dict(zip((f"arg{i}" for i in range(6)), args)), count)
+    commands += [packet for packet in packets(bindings, count)
                  if run == 0 or int(packet.payload.cmd) not in static_commands]
-    print(f"GCN run={run} degree={len(neighbors)} first={first} channels={channels}", flush=True)
-    ii, _ = schedule()
-    runner.run_job(dut, commands, {0}, expected, 20000 + count * ii * 6)
+    print(f"GCN run={run} degree={len(neighbors)} first={first} channels={channels} stride={stride} output_offset={output_offset}", flush=True)
+    ii, cores = schedule()
+    targets = {int(tile["core_id"]) for tile in cores}
+    runner.run_job(dut, commands, targets, expected, 20000 + count * ii * 6)
