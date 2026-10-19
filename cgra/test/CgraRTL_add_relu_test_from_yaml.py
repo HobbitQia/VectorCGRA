@@ -7,7 +7,8 @@ Numerical test for the compiled 32-element INT32 Add+ReLU kernel.
 
 import os
 
-from pymtl3.passes.backends.verilog import (VerilogVerilatorImportPass)
+from pymtl3.passes.backends.verilog import (VerilogTranslationPass,
+                                          VerilogVerilatorImportPass)
 from pymtl3.passes.sim.PrepareSimPass import b1
 from pymtl3.stdlib.test_utils import (run_sim,
                                       config_model_with_cmdline_opts)
@@ -362,6 +363,7 @@ def sim_add_relu(cmdline_opts, mem_access_is_combinational):
                    src_query_pkt)
 
   th.elaborate()
+  th.dut.set_metadata(VerilogTranslationPass.explicit_module_name, "AddReluCgra")
   th.dut.set_metadata(VerilogVerilatorImportPass.vl_Wno_list,
                        ['UNSIGNED', 'UNOPTFLAT', 'WIDTH', 'WIDTHCONCAT',
                         'ALWCOMBORDER'])
